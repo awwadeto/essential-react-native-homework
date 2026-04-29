@@ -31,3 +31,17 @@ export async function createNewLottery({
 
   return (await response.json()) as Lottery;
 }
+
+export async function getLottieries(): Promise<Array<Lottery>> {
+  if (!API_URL) {
+    throw new Error('Missing EXPO_PUBLIC_API_URL');
+  }
+
+  const response = await fetch(`${API_URL}/lotteries`);
+
+  if (!response.ok) {
+    throw new Error(response.statusText || 'Failed to fetch lotteries');
+  }
+
+  return (await response.json()) as Array<Lottery>;
+}
