@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -14,6 +15,9 @@ interface Props {
   loading: boolean;
   error?: string;
   filter: string;
+  selectedLotteryIds: Array<string>;
+  registeredLotteryIds: Array<string>;
+  onToggleLottery: (lotteryId: string) => void;
 }
 
 export default function LotteryList({
@@ -21,6 +25,9 @@ export default function LotteryList({
   loading,
   error,
   filter,
+  selectedLotteryIds,
+  registeredLotteryIds,
+  onToggleLottery,
 }: Props) {
   const filteredLotteries = useMemo(
     () => lotteries.filter((lottery) => lottery.name.includes(filter)),
@@ -29,6 +36,17 @@ export default function LotteryList({
 
   const showNoSearchResults =
     lotteries.length !== 0 && filteredLotteries.length === 0 && filter !== '';
+
+  const keyExtractor = (lottery: Lottery) => lottery.id;
+
+  const renderItem = ({ item }: { item: Lottery }) => (
+    <LotteryCard
+      lottery={item}
+      onPress={() => onToggleLottery(item.id)}
+      registered={registeredLotteryIds.includes(item.id)}
+      selected={selectedLotteryIds.includes(item.id)}
+    />
+  );
 
   if (loading) {
     return (
@@ -60,25 +78,51 @@ export default function LotteryList({
     <FlatList
       contentContainerStyle={styles.listContent}
       data={filteredLotteries}
-      keyExtractor={(lottery) => lottery.id}
-      renderItem={({ item }) => <LotteryCard lottery={item} />}
+      keyExtractor={keyExtractor}
+      renderItem={renderItem}
     />
   );
 }
 
-function LotteryCard({ lottery }: { lottery: Lottery }) {
+function LotteryCard({
+  lottery,
+  onPress,
+  registered,
+  selected,
+}: {
+  lottery: Lottery;
+  onPress: () => void;
+  registered: boolean;
+  selected: boolean;
+}) {
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>{lottery.name}</Text>
-      <Text style={styles.cardText}>{lottery.prize}</Text>
-      <Text style={styles.cardText}>{lottery.id}</Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: registered, selected }}
+      disabled={registered}
+      onPress={onPress}
+      style={[
+        styles.card,
+        selected && styles.selectedCard,
+        registered && styles.registeredCard,
+      ]}
+    >
+      <Text style={[styles.cardTitle, registered && styles.registeredText]}>
+        {lottery.name}
+      </Text>
+      <Text style={[styles.cardText, registered && styles.registeredText]}>
+        {lottery.prize}
+      </Text>
+      <Text style={[styles.cardText, registered && styles.registeredText]}>
+        {lottery.id}
+      </Text>
       <MaterialIcons
         name={lottery.status === 'finished' ? 'done' : 'sync'}
         size={32}
-        color="black"
+        color={registered ? '#8a8a8a' : 'black'}
         style={styles.cardIcon}
       />
-    </View>
+    </Pressable>
   );
 }
 
@@ -107,6 +151,12 @@ const styles = StyleSheet.create({
     padding: 24,
     position: 'relative',
   },
+  selectedCard: {
+    borderColor: '#4285f4',
+  },
+  registeredCard: {
+    backgroundColor: '#d0d0d0',
+  },
   cardTitle: {
     color: '#111',
     fontSize: 20,
@@ -117,6 +167,9 @@ const styles = StyleSheet.create({
     color: '#111',
     fontSize: 18,
     marginBottom: 10,
+  },
+  registeredText: {
+    color: '#555',
   },
   cardIcon: {
     position: 'absolute',
